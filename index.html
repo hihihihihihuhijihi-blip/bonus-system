@@ -1,0 +1,474 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>销售绩效管理系统 V2.1 (移动优化)</title>
+    <script src="https://cdn.sheetjs.com/xlsx-0.19.3/package/dist/xlsx.full.min.js"></script>
+    <style>
+        :root {
+            --primary: #2563eb;
+            --success: #16a34a;
+            --warning: #d97706;
+            --danger: #dc2626;
+            --bg: #f1f5f9;
+            --card: #ffffff;
+            /* 基础字体大小 */
+            font-size: 16px;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+            background-color: var(--bg);
+            margin: 0;
+            padding: 10px; /* 减少水平内边距 */
+            color: #334155;
+            padding-bottom: 70px; /* 为固定底部导航栏留出空间 */
+        }
+
+        .container { 
+            max-width: 600px; 
+            margin: 0 auto; 
+            width: 100%; /* 确保在小屏幕上全宽 */
+        }
+        
+        .card {
+            background: var(--card);
+            border-radius: 12px;
+            padding: 15px; /* 适应移动端 */
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+            margin-bottom: 15px;
+        }
+
+        h2 { text-align: center; color: var(--primary); margin-top: 0; font-size: 1.25rem; }
+        h3 { font-size: 1rem; color: #64748b; border-bottom: 1px solid #e2e8f0; padding-bottom: 5px; margin-top: 15px; }
+        
+        .input-group { margin-bottom: 12px; }
+        label { display: block; margin-bottom: 4px; font-weight: 500; font-size: 0.9rem; }
+        
+        input[type="text"], input[type="number"], input[type="file"] {
+            width: 100%;
+            padding: 10px; /* 增加点击区域 */
+            border: 1px solid #cbd5e1;
+            border-radius: 6px;
+            font-size: 1rem;
+            box-sizing: border-box;
+            background: #f8fafc;
+        }
+        
+        input:focus { outline: 2px solid var(--primary); background: #fff; }
+        input[readonly] { background-color: #e2e8f0; color: #64748b; cursor: not-allowed; }
+
+        .btn {
+            width: 100%;
+            padding: 12px; /* 增加点击区域 */
+            background-color: var(--primary);
+            color: white;
+            border: none;
+            border-radius: 6px;
+            font-size: 1rem;
+            font-weight: 600;
+            cursor: pointer;
+            margin-top: 8px;
+        }
+        .btn:hover { background-color: #1d4ed8; }
+        .btn-outline { background: transparent; border: 1px solid var(--primary); color: var(--primary); margin-top: 5px;}
+
+        /* 状态标签 */
+        .badge {
+            padding: 3px 6px;
+            border-radius: 4px;
+            font-size: 0.75rem; /* 适合移动端 */
+        }
+        .bg-red { background-color: var(--danger); }
+        .bg-yellow { background-color: var(--warning); }
+        .bg-green { background-color: var(--success); }
+
+        /* 结果区域 */
+        .result-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 8px 0;
+            border-bottom: 1px dashed #e2e8f0;
+        }
+        .money { font-weight: 700; color: var(--primary); font-size: 1rem; }
+        
+        /* 页面切换 */
+        .view-section { display: none; }
+        .view-section.active { display: block; animation: fadeIn 0.3s; }
+        
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+
+        /* 底部导航栏 MOBILE 优化 */
+        .nav-bar {
+            position: fixed;
+            bottom: 0; left: 0; right: 0;
+            background: white;
+            height: 60px; /* 增加高度，更易点击 */
+            display: flex;
+            box-shadow: 0 -2px 10px rgba(0,0,0,0.1);
+            z-index: 100;
+            padding: 0;
+            margin: 0;
+        }
+        .nav-item {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            color: #94a3b8;
+            font-size: 0.8rem;
+            cursor: pointer;
+            padding: 5px 0;
+        }
+        .nav-item.active { color: var(--primary); font-weight: bold; }
+        .nav-icon { font-size: 1.2rem; margin-bottom: 2px; }
+
+        /* 媒体查询：适配更小的屏幕 */
+        @media (max-width: 375px) {
+            body {
+                padding: 5px;
+            }
+            .card {
+                padding: 10px;
+            }
+            .nav-item {
+                font-size: 0.7rem;
+            }
+        }
+
+    </style>
+</head>
+<body>
+
+<div class="container">
+
+    <div id="view-login" class="view-section active">
+        <div class="card" style="margin-top: 20px;">
+            <h2>👋 欢迎使用</h2>
+            <p style="text-align: center; color: #64748b; margin-bottom: 20px; font-size: 0.9rem;">请输入姓名获取您的绩效指标</p>
+            
+            <div class="input-group">
+                <label>人员姓名</label>
+                <input type="text" id="loginName" placeholder="例如：张三">
+            </div>
+            
+            <button class="btn" onclick="login()">查询指标 & 进入计算</button>
+            <div id="loginError" style="color: var(--danger); text-align: center; margin-top: 8px; font-size: 0.85rem;"></div>
+        </div>
+    </div>
+
+    <div id="view-calc" class="view-section">
+        <div class="card">
+            <div style="display: flex; justify-content: space-between; align-items: center;">
+                <h2 style="margin:0;">📊 奖金计算</h2>
+                <span id="currentUserDisplay" class="badge bg-green">未登录</span>
+            </div>
+
+            <div style="background: #eff6ff; padding: 10px; border-radius: 8px; margin-top: 10px; border: 1px solid #dbeafe;">
+                <div style="display: flex; justify-content: space-between; font-size: 0.9rem; margin-bottom: 5px;">
+                    <span style="color: #64748b;">2025年均值(基线):</span>
+                    <strong id="disp_baseline">¥0</strong>
+                </div>
+                <div style="display: flex; justify-content: space-between; font-size: 0.9rem; margin-bottom: 5px;">
+                    <span style="color: #64748b;">存量产品目标:</span>
+                    <strong id="disp_stockTarget">¥0</strong>
+                </div>
+                <div style="display: flex; justify-content: space-between; font-size: 0.9rem;">
+                    <span style="color: #64748b;">重点产品目标:</span>
+                    <strong id="disp_focusTarget">¥0</strong>
+                </div>
+            </div>
+
+            <h3>本期销售录入</h3>
+            <div class="input-group">
+                <label>全产品实际销售额</label>
+                <input type="number" id="inp_total" placeholder="输入金额">
+            </div>
+            <div class="input-group">
+                <label>存量产品实际销售额</label>
+                <input type="number" id="inp_stock" placeholder="输入金额">
+            </div>
+            <div class="input-group">
+                <label>重点产品实际销售额</label>
+                <input type="number" id="inp_focus" placeholder="输入金额">
+            </div>
+
+            <button class="btn" onclick="calculate()">计算奖金</button>
+        </div>
+
+        <div id="result-card" class="card" style="display: none; border-top: 4px solid var(--success);">
+            <h2 style="font-size: 1.1rem; margin-bottom: 10px;">💰 预估激励明细</h2>
+            
+            <div class="result-row">
+                <div>
+                    <div><strong>超额增长激励 (3%)</strong></div>
+                    <div style="font-size: 0.8rem; color: #16a34a;">*不打折，超基线部分发放</div>
+                </div>
+                <div class="money" id="res_extraBonus" style="color: var(--success);">¥0</div>
+            </div>
+
+            <div class="result-row">
+                <div>
+                    <div><strong>基础业务费 (5%)</strong></div>
+                    <div style="font-size: 0.8rem; color: #64748b;">*受下方系数影响</div>
+                </div>
+                <div class="money" style="color: #334155;" id="res_baseFee">¥0</div>
+            </div>
+
+            <hr style="border: 0; border-top: 1px solid #e2e8f0; margin: 10px 0;">
+
+            <div style="background: #f8fafc; padding: 8px; border-radius: 6px;">
+                <div style="font-size: 0.85rem; font-weight: bold; margin-bottom: 5px;">当前考核系数状态：</div>
+                
+                <div class="result-row" style="border: none; padding: 5px 0;">
+                    <span>存量产品 (<span id="txt_stockRate">0%</span>)</span>
+                    <span id="badge_stock" class="badge bg-red">系数 0.0</span>
+                </div>
+                <div class="result-row" style="border: none; padding: 5px 0;">
+                    <span>重点产品 (<span id="txt_focusRate">0%</span>)</span>
+                    <span id="badge_focus" class="badge bg-red">系数 0.0</span>
+                </div>
+            </div>
+
+        </div>
+    </div>
+
+    <div id="view-admin" class="view-section">
+        <div class="card" style="border-top: 4px solid var(--warning);">
+            <h2>🛠️ 数据配置后台</h2>
+            <p style="font-size: 0.8rem; color: #64748b; text-align: center;">请上传包含指标数据的Excel表格。表头：<strong>姓名 | 2025均值 | 存量目标 | 重点目标</strong></p>
+            
+            <button class="btn btn-outline" onclick="downloadTemplate()" style="margin-bottom: 15px;">⬇️ 下载Excel模板</button>
+
+            <div class="input-group">
+                <label>上传指标数据文件 (.xlsx)</label>
+                <input type="file" id="fileUpload" accept=".xlsx, .xls">
+            </div>
+            
+            <button class="btn" onclick="processFile()">确认导入数据</button>
+            <p id="adminMsg" style="text-align: center; margin-top: 8px; font-weight: bold; font-size: 0.9rem;"></p>
+            
+            <div style="margin-top: 15px;">
+                <h4>已导入名单预览：</h4>
+                <div id="previewList" style="max-height: 150px; overflow-y: auto; font-size: 0.8rem; background: #fff; padding: 8px; border: 1px solid #e2e8f0;">
+                    暂无数据...
+                </div>
+            </div>
+        </div>
+    </div>
+
+</div>
+
+<div class="nav-bar">
+    <div class="nav-item active" onclick="switchView('login')" id="nav-login">
+        <div class="nav-icon">🔍</div>
+        <div>查询</div>
+    </div>
+    <div class="nav-item" onclick="switchView('calc')" id="nav-calc">
+        <div class="nav-icon">💰</div>
+        <div>计算器</div>
+    </div>
+    <div class="nav-item" onclick="switchView('admin')" id="nav-admin">
+        <div class="nav-icon">⚙️</div>
+        <div>后台</div>
+    </div>
+</div>
+
+<script>
+    // 全局数据存储
+    let EMPLOYEES = {};
+    let CURRENT_USER = null;
+
+    // 初始化加载数据
+    window.onload = function() {
+        const savedData = localStorage.getItem('salesData');
+        if(savedData) {
+            EMPLOYEES = JSON.parse(savedData);
+            updatePreview();
+        }
+    }
+
+    // --- 视图切换逻辑 ---
+    function switchView(viewName) {
+        document.querySelectorAll('.view-section').forEach(el => el.classList.remove('active'));
+        document.querySelectorAll('.nav-item').forEach(el => el.classList.remove('active'));
+        
+        document.getElementById('view-' + viewName).classList.add('active');
+        document.getElementById('nav-' + viewName).classList.add('active');
+    }
+
+    // --- 1. 登录逻辑 ---
+    function login() {
+        const name = document.getElementById('loginName').value.trim();
+        if(!name) return;
+
+        if (EMPLOYEES[name]) {
+            CURRENT_USER = EMPLOYEES[name];
+            
+            // 填充UI
+            document.getElementById('currentUserDisplay').innerText = name;
+            document.getElementById('currentUserDisplay').className = "badge bg-green";
+            
+            document.getElementById('disp_baseline').innerText = formatMoney(CURRENT_USER.baseline);
+            document.getElementById('disp_stockTarget').innerText = formatMoney(CURRENT_USER.stockTarget);
+            document.getElementById('disp_focusTarget').innerText = formatMoney(CURRENT_USER.focusTarget);
+
+            // 清空输入
+            document.getElementById('loginError').innerText = "";
+            document.getElementById('inp_total').value = "";
+            document.getElementById('inp_stock').value = "";
+            document.getElementById('inp_focus').value = "";
+            document.getElementById('result-card').style.display = "none";
+
+            switchView('calc');
+        } else {
+            document.getElementById('loginError').innerText = "未找到该人员数据，请联系管理员在后台导入。";
+        }
+    }
+
+    // --- 2. 计算逻辑 (核心) ---
+    function calculate() {
+        if(!CURRENT_USER) {
+            alert("请先登录！");
+            switchView('login');
+            return;
+        }
+
+        const total = parseFloat(document.getElementById('inp_total').value) || 0;
+        const stock = parseFloat(document.getElementById('inp_stock').value) || 0;
+        const focus = parseFloat(document.getElementById('inp_focus').value) || 0;
+
+        // A. 超额激励 (3% 不打折)
+        let extraBonus = 0;
+        if (total > CURRENT_USER.baseline) {
+            extraBonus = (total - CURRENT_USER.baseline) * 0.03;
+        }
+
+        // B. 基础业务费 (5%)
+        const baseFee = total * 0.05;
+
+        // C. 系数计算
+        const stockCoef = getCoefficient(stock, CURRENT_USER.stockTarget);
+        const focusCoef = getCoefficient(focus, CURRENT_USER.focusTarget);
+
+        // 更新UI
+        document.getElementById('result-card').style.display = 'block';
+        
+        document.getElementById('res_extraBonus').innerText = formatMoney(extraBonus);
+        document.getElementById('res_baseFee').innerText = formatMoney(baseFee);
+
+        // 存量状态
+        updateCoefUI('stock', stockCoef);
+        // 重点状态
+        updateCoefUI('focus', focusCoef);
+    }
+
+    function getCoefficient(actual, target) {
+        if(target <= 0) return { val: 1.0, rate: 1.0, color: 'bg-green' };
+        
+        const rate = actual / target;
+        let val = 0;
+        let color = 'bg-red';
+
+        if(rate >= 1.0) {
+            val = 1.0; 
+            color = 'bg-green';
+        } else if(rate >= 0.9) {
+            val = 0.9;
+            color = 'bg-yellow';
+        } else if(rate >= 0.8) {
+            val = 0.8;
+            color = 'bg-yellow';
+        } else {
+             // 默认低于80%系数为0，如需按0.8起算，请改为0.8
+             val = 0; 
+        }
+        return { val, rate, color };
+    }
+
+    function updateCoefUI(type, coefObj) {
+        document.getElementById(`txt_${type}Rate`).innerText = (coefObj.rate * 100).toFixed(1) + "%";
+        const badge = document.getElementById(`badge_${type}`);
+        badge.innerText = "系数 " + coefObj.val;
+        badge.className = "badge " + coefObj.color;
+    }
+
+    // --- 3. 后台 Excel 处理 ---
+    
+    function downloadTemplate() {
+        const data = [
+            ["姓名", "2025均值", "存量目标", "重点目标"],
+            ["张三", 100000, 50000, 30000],
+            ["李四", 120000, 60000, 40000]
+        ];
+        const ws = XLSX.utils.aoa_to_sheet(data);
+        const wb = XLSX.utils.book_new();
+        XLSX.utils.book_append_sheet(wb, ws, "Sheet1");
+        XLSX.writeFile(wb, "绩效指标模板.xlsx");
+    }
+
+    function processFile() {
+        const fileInput = document.getElementById('fileUpload');
+        const file = fileInput.files[0];
+        
+        if(!file) {
+            document.getElementById('adminMsg').innerText = "请选择文件！";
+            document.getElementById('adminMsg').style.color = "var(--danger)";
+            return;
+        }
+
+        const reader = new FileReader();
+        reader.onload = function(e) {
+            const data = new Uint8Array(e.target.result);
+            const workbook = XLSX.read(data, {type: 'array'});
+            const firstSheet = workbook.Sheets[workbook.SheetNames[0]];
+            const jsonData = XLSX.utils.sheet_to_json(firstSheet, {header: 1});
+
+            let count = 0;
+            const newDB = {};
+            
+            for(let i=1; i<jsonData.length; i++) {
+                const row = jsonData[i];
+                if(row[0]) {
+                    const name = row[0].toString().trim();
+                    newDB[name] = {
+                        baseline: parseFloat(row[1]) || 0,
+                        stockTarget: parseFloat(row[2]) || 0,
+                        focusTarget: parseFloat(row[3]) || 0
+                    };
+                    count++;
+                }
+            }
+
+            EMPLOYEES = newDB;
+            localStorage.setItem('salesData', JSON.stringify(EMPLOYEES));
+            document.getElementById('adminMsg').innerText = `✅ 成功导入 ${count} 条人员数据！`;
+            document.getElementById('adminMsg').style.color = "var(--success)";
+            updatePreview();
+        };
+        reader.readAsArrayBuffer(file);
+    }
+
+    function updatePreview() {
+        const list = document.getElementById('previewList');
+        const names = Object.keys(EMPLOYEES);
+        if(names.length === 0) {
+            list.innerHTML = "暂无数据...";
+        } else {
+            list.innerHTML = names.map(n => `<div style="padding: 2px 0;">👤 ${n}</div>`).join('');
+        }
+    }
+
+    function formatMoney(num) {
+        return "¥" + num.toLocaleString('zh-CN', { minimumFractionDigits: 0, maximumFractionDigits: 2 });
+    }
+    
+    // 确保页面加载后显示查询界面
+    switchView('login');
+</script>
+
+</body>
+</html>
